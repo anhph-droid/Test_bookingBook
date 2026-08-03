@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Borrow Book</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      body {
+        margin: 0;
+        background: #f4f6f9;
+        color: #1d2a3a;
+      }
+      header {
+        background: #1565c0;
+        color: #fff;
+        padding: 20px;
+        text-align: center;
+      }
+      nav {
+        background: #0d47a1;
+        padding: 12px;
+        text-align: center;
+      }
+      nav a {
+        color: #fff;
+        margin: 0 14px;
+        text-decoration: none;
+        font-weight: bold;
+      }
+      .container {
+        width: min(940px, 92%);
+        margin: 32px auto;
+      }
+      .back {
+        color: #1565c0;
+        text-decoration: none;
+        font-weight: bold;
+      }
+      .layout {
+        display: grid;
+        grid-template-columns: 1fr 1.35fr;
+        gap: 24px;
+        margin-top: 18px;
+      }
+      .card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 26px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.12);
+      }
+      h2 {
+        margin-top: 0;
+        color: #1565c0;
+      }
+      .book-title {
+        font-size: 22px;
+        font-weight: bold;
+        margin: 16px 0 8px;
+      }
+      .book-info {
+        color: #607080;
+        line-height: 1.8;
+      }
+      .status {
+        display: inline-block;
+        margin-top: 16px;
+        padding: 7px 12px;
+        border-radius: 999px;
+        background: #e8f5e9;
+        color: #277239;
+        font-weight: bold;
+      }
+      label {
+        display: block;
+        margin: 14px 0 6px;
+        font-weight: bold;
+      }
+      input,
+      textarea {
+        width: 100%;
+        padding: 11px;
+        border: 1px solid #c9d2dc;
+        border-radius: 6px;
+        font-size: 15px;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 78px;
+      }
+      .dates {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 14px;
+      }
+      button {
+        width: 100%;
+        margin-top: 20px;
+        padding: 13px;
+        border: 0;
+        border-radius: 6px;
+        background: #1565c0;
+        color: #fff;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #0d47a1;
+      }
+      .message {
+        margin-top: 14px;
+        color: #c62828;
+      }
+      .success {
+        color: #277239;
+      }
+      @media (max-width: 700px) {
+        .layout,
+        .dates {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header><h1>Library Management System</h1></header>
+    <nav>
+      <a href="/">Home</a><a href="/searchBook">Search Book</a
+      ><a href="/browBook">Borrow Book</a>
+    </nav>
+    <main class="container">
+      <a class="back" href="/searchBook">← Back to search</a>
+      <div class="layout">
+        <section class="card">
+          <h2>Selected Book</h2>
+          <div id="bookDetail" class="book-info">
+            Choose a book from the search page to see its details.
+          </div>
+        </section>
+        <section class="card">
+          <h2>Borrow Request</h2>
+          <form id="borrowForm">
+            <label for="fullName">Full name</label>
+            <input id="fullName" required placeholder="Enter your full name" />
+
+            <label for="email">Email</label>
+            <input
+              id="email"
+              type="email"
+              required
+              placeholder="name@example.com"
+            />
+            <div class="dates">
+              <div>
+                <label for="borrowDate">Borrow date</label>
+                <input id="borrowDate" type="date" required />
+              </div>
+              <div>
+                <label for="returnDate">Return date</label
+                ><input id="returnDate" type="date" required />
+              </div>
+            </div>
+            <label for="note">Note (optional)</label>
+            <textarea
+              id="note"
+              placeholder="Any message for the librarian"
+            ></textarea>
+            <button type="submit">Submit borrow request</button>
+          </form>
+          <p id="message" class="message"></p>
+        </section>
+      </div>
+    </main>
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const bookId = params.get("bookId");
+      const message = document.getElementById("message");
+      document.getElementById("borrowDate").value = new Date()
+        .toISOString()
+        .slice(0, 10);
+
+      async function loadBook() {
+        if (!bookId) return;
+        try {
+          const response = await fetch(`/books/${encodeURIComponent(bookId)}`);
+          if (!response.ok) throw new Error("Book not found");
+          const book = await response.json();
+          document.getElementById("bookDetail").innerHTML = `
+            <div class="book-title">${book.title || "Untitled"}</div>
+            <div class="book-info"><strong>Author:</strong> ${book.author || "-"}<br>
+            <strong>ISBN:</strong> ${book.isbn || "-"}<br>
+            <strong>Category:</strong> ${book.category || "-"}<br>
+            <strong>Available quantity:</strong> ${book.quantity ?? 0}</div>
+            <span class="status">${book.status || "Unknown"}</span>`;
+        } catch (error) {
+          message.textContent = "Unable to load selected book.";
+        }
+      }
+
+      document
+        .getElementById("borrowForm")
+        .addEventListener("submit", async (event) => {
+          event.preventDefault();
+          if (!bookId) {
+            message.textContent =
+              "Please select a book from the search page first.";
+            return;
+          }
+          const returnDate = document.getElementById("returnDate").value;
+          const borrowDate = document.getElementById("borrowDate").value;
+          if (returnDate <= borrowDate) {
+            message.textContent = "Return date must be after borrow date.";
+            return;
+          }
+          try {
+            const response = await fetch(
+              `/books/${encodeURIComponent(bookId)}/borrow`,
+              { method: "POST" },
+            );
+            const data = await response.json();
+            if (!response.ok) {
+              throw new Error(data.error || "Unable to borrow this book.");
+            }
+            message.className = "message success";
+            message.textContent = "Borrow request completed successfully.";
+          } catch (error) {
+            message.className = "message";
+            message.textContent = error.message;
+          }
+        });
+
+      loadBook();
+    </script>
+  </body>
+</html>
